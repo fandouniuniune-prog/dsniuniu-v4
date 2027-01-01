@@ -118,9 +118,9 @@ dsniuniu-v4/
 
 **L6.5 本地反代已落地**（`docs/38`）：`GET /mp.m3u8?u=<真实地址>&r=<referer>`，修「m3u8 清单能开、播两秒黑屏」——分片与 `#EXT-X-KEY` 的 key 是播放器自己发的请求，Referer 一丢就 403。只把清单里的 URI 指向自己，`METHOD`/`IV`/密钥字节/`#EXTINF` 一行不动。
 
-当前包：`dist/v4/index.js` **601,166 B**，md5 **`c2f21f264d3301727cbd09f5fbe65d15`**；PC 端契约回归 **PASS 25 / FAIL 0**，home 22/22、**detail 22/22**、play 22/22（`docs/35`）；反代自测 29 项全绿（`tests/relay.test.mjs`），detail 入参归一 13 项全绿（`tests/detail-normalize.test.mjs`）。本版修掉一处真 bug：**红果 hg 的 detail 只认 `id` 不认标准 `{ids}`**，标准壳上红果详情页原是空的（`docs/39` §六）。包已推公开仓 `fandouniuniune-prog/dsniuniu-v4`（`main`）。
+当前包：`dist/v4/index.js` **604,168 B**，md5 **`a9019f599bc441da150de42be37e9544`**；PC 端契约回归 **PASS 25 / FAIL 0**，home 22/22、detail 22/22、play 22/22（`docs/35`）；单测 **128 项全绿**（8 个文件，含新增 `tests/prefs.test.mjs` 39 项）。本版做两件事：① 把壳侧 `index.config.js` 这条通道真正用起来 —— `sites.off` / `order` / `group` / `label` + `relay.auto`，**改 config 不动包体 md5**（`docs/40`，模板见随包的 `index.config.example.js`）；② 修掉「config 关掉的源仍回旧缓存」的真 bug（关了还在喂昨天数据）。上一版的 detail 入参归一（`docs/39` §六）仍在本版内。
 
-**异地接口链接（本版起带 `?v=sj3`）**：`https://gh-proxy.com/https://raw.githubusercontent.com/fandouniuniune-prog/dsniuniu-v4/main/index.js.md5?v=sj3`。镜像有自己一层 CDN 且缓存 key 含 query —— 不带 `?v=` 时推新版 2 分钟后仍返回旧 md5，带任意 `?v=` 值立刻拿到新值。**每次换包要把 `?v=` 改一下**；壳里已填 `sj2` 的话改成 `sj3`。真机最后一步（红果详情页 + 反代出画）等手机 USB 回来补。
+**异地接口链接（本版起带 `?v=sj4`）**：`https://gh-proxy.com/https://raw.githubusercontent.com/fandouniuniune-prog/dsniuniu-v4/main/index.js.md5?v=sj4`。镜像有自己一层 CDN 且缓存 key 含 query —— 不带 `?v=` 时推新版 2 分钟后仍返回旧 md5，带任意 `?v=` 值立刻拿到新值。**每次换包要把 `?v=` 改一下**；壳里已填 `sj3` 的话改成 `sj4`。可选文件 `index.config.example.js` 也在同一目录，改名成 `index.config.js` 后与 `index.js` 同放，就能在不重出包的前提下关源 / 排序 / 分组 / 开反代。真机最后一步（红果详情页 + 反代出画）等手机 USB 回来补。
 
 接下来按批次走：**批 5 L8 控制面存储**。（L7 诊断并入看护已做，见 `docs/33`；扩源剩 34 站建议冻结；L6 加密层已判「不实现」，见 `docs/34`。）
 
