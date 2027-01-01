@@ -57,7 +57,10 @@ dsniuniu-v4/
 │   ├── 32-批3第三批二十一源.md ← 12→21 源；真 bug：验链没带源声明的 header，B 站族误杀
 │   ├── 33-看护落地与L4出口净化.md ← 看护落成本地 .ps1 + Windows 计划任务（不再依赖平台落地机器）；L4 出口字段净化 + 源侧 str() 修根因（年份 [object Object] → 2026）；残缺快照跌幅闸 0.7；视界 21 源验证
 │   └── 34-L6判定与接口清理复核.md ← L6 判定「不实现」（hnzy/yqs 是 AES-128 但密钥公开可直取，真机出画复证）；禁改清单进 FRAMEWORK §五·补；清测试接口实况复核（9 条早已不在）；工具口径三处修正（flag 不截断、失败带 id 重试、采样深度 3）
-│   └── 35-PC端契约回归.md ← 新增 tools/contract-check.mjs：25 项断言无需手机（md5/?v=/no-store、/check /config /health 形状、21 源三关、play 不落盘、出口字段、并发）；真机范围收窄到只剩「真出画」
+│   ├── 35-PC端契约回归.md ← 新增 tools/contract-check.mjs：25 项断言无需手机（md5/?v=/no-store、/check /config /health 形状、21 源三关、play 不落盘、出口字段、并发）；真机范围收窄到只剩「真出画」
+│   ├── 36–39.md ← 批 4 红果 / hmtv 评估 / L6.5 relay 落地 / fiihxrt-cat 评估（评估②照出我们自己的 detail 入参真 bug）
+│   ├── 40-壳侧config通道落地与分季线路判定.md ← config 五开关 + relay.auto 落地；「分季线路」用实测判定不做；sites.group 零破坏实现分区命名
+│   └── 41-正式包PC验收与断言自查.md ← 在正式包（不是演练包）上补跑两道回归：契约 25/0、config 40/0；修的全是断言（台账≠运行时显示名、label 哨兵值、上游抖动不该算 FAIL）
 ├── PRINCIPLES.md           ← 宪法层 P1–P9（v2，已签核 2027-01-01）
 ├── GOALS.md                ← 目标层 G1–G5 + 6 子系统（v2，已签核）
 ├── FRAMEWORK-V4.md         ← 结构层 L0–L9 + 3 容器（v2）
@@ -118,7 +121,7 @@ dsniuniu-v4/
 
 **L6.5 本地反代已落地**（`docs/38`）：`GET /mp.m3u8?u=<真实地址>&r=<referer>`，修「m3u8 清单能开、播两秒黑屏」——分片与 `#EXT-X-KEY` 的 key 是播放器自己发的请求，Referer 一丢就 403。只把清单里的 URI 指向自己，`METHOD`/`IV`/密钥字节/`#EXTINF` 一行不动。
 
-当前包：`dist/v4/index.js` **604,168 B**，md5 **`a9019f599bc441da150de42be37e9544`**；PC 端契约回归 **PASS 25 / FAIL 0**，home 22/22、detail 22/22、play 22/22（`docs/35`）；单测 **128 项全绿**（8 个文件，含新增 `tests/prefs.test.mjs` 39 项）。本版做两件事：① 把壳侧 `index.config.js` 这条通道真正用起来 —— `sites.off` / `order` / `group` / `label` + `relay.auto`，**改 config 不动包体 md5**（`docs/40`，模板见随包的 `index.config.example.js`）；② 修掉「config 关掉的源仍回旧缓存」的真 bug（关了还在喂昨天数据）。上一版的 detail 入参归一（`docs/39` §六）仍在本版内。
+当前包：`dist/v4/index.js` **604,168 B**，md5 **`a9019f599bc441da150de42be37e9544`**；**在正式包上**跑过两道回归 —— 契约回归 **PASS 25 / FAIL 0**，home 22/22、detail 22/22、play 22/22（`docs/35`）；config 验收 **PASS 40 / FAIL 0**（`docs/41`，`tools/config-check.mjs`，断言 7 段、全量日志落在 `dist/v4/config-check.log`）；单测 **128 项全绿**（8 个文件，含新增 `tests/prefs.test.mjs` 39 项）。本版做两件事：① 把壳侧 `index.config.js` 这条通道真正用起来 —— `sites.off` / `order` / `group` / `label` + `relay.auto`，**改 config 不动包体 md5**（`docs/40`，模板见随包的 `index.config.example.js`）；② 修掉「config 关掉的源仍回旧缓存」的真 bug（关了还在喂昨天数据）。上一版的 detail 入参归一（`docs/39` §六）仍在本版内。
 
 **异地接口链接（本版起带 `?v=sj4`）**：`https://gh-proxy.com/https://raw.githubusercontent.com/fandouniuniune-prog/dsniuniu-v4/main/index.js.md5?v=sj4`。镜像有自己一层 CDN 且缓存 key 含 query —— 不带 `?v=` 时推新版 2 分钟后仍返回旧 md5，带任意 `?v=` 值立刻拿到新值。**每次换包要把 `?v=` 改一下**；壳里已填 `sj3` 的话改成 `sj4`。可选文件 `index.config.example.js` 也在同一目录，改名成 `index.config.js` 后与 `index.js` 同放，就能在不重出包的前提下关源 / 排序 / 分组 / 开反代。真机最后一步（红果详情页 + 反代出画）等手机 USB 回来补。
 
