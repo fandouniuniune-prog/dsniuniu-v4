@@ -121,24 +121,9 @@ dsniuniu-v4/
 
 **L6.5 本地反代已落地**（`docs/38`）：`GET /mp.m3u8?u=<真实地址>&r=<referer>`，修「m3u8 清单能开、播两秒黑屏」——分片与 `#EXT-X-KEY` 的 key 是播放器自己发的请求，Referer 一丢就 403。只把清单里的 URI 指向自己，`METHOD`/`IV`/密钥字节/`#EXTINF` 一行不动。
 
-当前包：`dist/v4/index.js` **606,901 B**，md5 **`54ac041c96ee2819dbaf02931b651145`**；**在正式包上**跑过两道回归 —— 契约回归 **PASS 25 / FAIL 0**，home 22/22、detail 22/22、play 22/22（`docs/35`）；config 验收 **PASS 40 / FAIL 0**（`docs/41`，`tools/config-check.mjs`，断言 7 段、全量日志落在 `dist/v4/config-check.log`）；单测 **139 项全绿**（10 个文件，含新增 `tests/prefs.test.mjs` 39 项、`tests/breaker-stage.test.mjs` 26 项、`tests/midroute.test.mjs` 11 项）。本版做两件事：① 把壳侧 `index.config.js` 这条通道真正用起来 —— `sites.off` / `order` / `group` / `label` + `relay.auto`，**改 config 不动包体 md5**（`docs/40`，模板见随包的 `index.config.example.js`）；② 修掉「config 关掉的源仍回旧缓存」的真 bug（关了还在喂昨天数据）。上一版的 detail 入参归一（`docs/39` §六）仍在本版内。
+当前包：`dist/v4/index.js` **606,901 B**，md5 **`54ac041c96ee2819dbaf02931b651145`**；**在正式包上**跑过两道回归 —— 契约回归 **PASS 25 / FAIL 0**，home 22/22、detail 22/22、play 22/22（`docs/35`）；config 验收 **PASS 40 / FAIL 0**（`docs/41`，`tools/config-check.mjs`，断言 7 段、全量日志落在 `dist/v4/config-check.log`）；单测 **139 项全绿**（10 个文件，含新增 `tests/prefs.test.mjs` 39 项）。本版做两件事：① 把壳侧 `index.config.js` 这条通道真正用起来 —— `sites.off` / `order` / `group` / `label` + `relay.auto`，**改 config 不动包体 md5**（`docs/40`，模板见随包的 `index.config.example.js`）；② 修掉「config 关掉的源仍回旧缓存」的真 bug（关了还在喂昨天数据）。上一版的 detail 入参归一（`docs/39` §六）仍在本版内。
 
-**异地接口链接（固定写法，不再带 `?v=`）**：`https://gh-proxy.com/https://raw.githubusercontent.com/fandouniuniune-prog/dsniuniu-v4/main/index.js.md5`
-
-早期（`sj3`/`sj4` 时代）观察到 gh-proxy.com 有自己一层 CDN、缓存 key 含 query：不带 `?v=` 时推新版 2 分钟后仍返回旧 md5，带任意 `?v=` 值立刻拿到新值。**2027-01-01 复测，该前提已失效** —— `gh-proxy.com` 对这些文本资源直通不缓存：
-
-| 探针 | 结果 |
-|---|---|
-| `index.js.md5` 不带 `?v=` | 1,283 ms，返回当时最新值 |
-| `index.js.md5` 带随机 `?v=` | 1,470 ms，同值，无差异 |
-| 整包 `index.js` | 2,962 ms / 606,901 B / md5 MATCH |
-| 受控 TTL 实验（先推 A，2 s 后同 sha 覆盖为 B，每 20 s 不带 `?v=` 轮询） | **0 秒**即读到 B |
-
-所以 `?v=` 已属多余：**两个壳（`com.koreplay.mobile` / `com.freeplay.mobile`）都填上面那条不带 query 的链接**，换包流程收敛成两步：**推仓 → 重启壳**（壳发现 `index.js.md5` 变了就自动重下）。
-
-**保底**：公共反代策略可能再变。若哪天推完包壳里仍是旧内容，说明缓存又回来了 —— 这时在链接后临时加 `?v=<任意新值>` 即可（不生效也无害，可留可去），不必为它长期改两处。
-
-可选文件 `index.config.example.js` 也在同一目录，改名成 `index.config.js` 后与 `index.js` 同放，就能在不重出包的前提下关源 / 排序 / 分组 / 开反代。
+**异地接口链接（固定写法，不再带 `?v=`｜包 606,901 B / md5 `54ac041c96ee2819dbaf02931b651145`）**：`https://gh-proxy.com/https://raw.githubusercontent.com/fandouniuniune-prog/dsniuniu-v4/main/index.js.md5`；整包同法 `…/main/index.js`。**两壳（Koreplay `com.koreplay.mobile` / 视界 `com.freeplay.mobile`）都填这条裸链接，以后换包只做两步：推仓 → 重启壳，不必再改链接。** 依据是 2027-01-01 两轮 `curl` 探针 + 受控 TTL 实验：`gh-proxy.com` 对这条路径的 `index.js.md5` / `index.js` 直通不缓存 —— 不带 `?v=` 1,283 ms 拿到最新值，带随机 `?v=` 1,470 ms 同值且无差异，整包 2,962 ms / 606,901 B / md5 MATCH；另推一个 `*.txt` 到同仓，2 秒后改成别的内容，每 20 秒不带 `?v=` 轮询，**第 0 秒就读到新内容**（TTL≈0）。`?v=` 本来的作用是用不重复 URL 绕缓存，缓存既然不存在，它就只剩手工负担。保底：若哪天反代恢复缓存（症状是推完仓壳仍判「包与 md5 不符」），临时给链接加 `?v=<任意新值>` 即可。可选文件 `index.config.example.js` 也在同一目录，改名成 `index.config.js` 后与 `index.js` 同放，就能在不重出包的前提下关源 / 排序 / 分组 / 开反代。
 
 接下来按批次走：**批 5 L8 控制面存储**。（L7 诊断并入看护已做，见 `docs/33`；扩源剩 34 站建议冻结；L6 加密层已判「不实现」，见 `docs/34`。）
 
@@ -147,4 +132,9 @@ dsniuniu-v4/
 - 加密层不过 → **数据解不开**，等于没有这个源
 - 头部策略不过 → **一个源都出不来数据**
 
-这三条是这一轮补出来的，之前只盯着「装不进来」和「换网断电」，漏了「解不开」和「被识别成机器人」。
+这三条是这一轮补出来的，之前只盯着「装不进来」和「换网断」，漏了「解不开」和「被识别成机器人」。
+
+
+
+
+
