@@ -29,9 +29,25 @@ https://raw.githubusercontent.com/fandouniuniune-prog/dsniuniu-v4/main/index.js.
 ## 当前包
 
 - 22 源（21 源 + 红果短剧 `hg`）
-- `index.js` 597,954 B（约 584 KB）
-- md5 `7f743f394cb46d9a232dac3d9d142fe7`
+- `index.js` 600,801 B（约 587 KB）
+- md5 `7e0b701377d7d14f8ffdb8e9426d5ad7`
+
+## 本地反代（L6.5，本版新增）
+
+播放器拉 HLS 只带一次 header：清单里的 `.ts` 分片、`#EXT-X-KEY` 的 `enc.key`，都是它自己发起的请求，Referer 一丢就 403 —— 这就是「清单能打开、播两秒黑屏」的成因。
+
+内核因此在壳给的端口上开了一条本地反代：
+
+```
+GET /mp.m3u8?u=<真实地址>&r=<referer>
+```
+
+清单由内核拉回来，只把里面的 URI 指向自己，再吐给播放器；分片流式转手，Referer 在进程内补齐。
+
+**它只改 URI 指向，不碰内容**：`#EXT-X-KEY` 的 `METHOD` / `IV` / 密钥字节一律原样，`#EXTINF` / `#EXT-X-TARGETDURATION` 也一行不动。所以它不破「禁改清单」那条约束。
+
+真实验证过：红牛资源那条 AES-128 清单（70,743 字符、473 段），经反代后 key 取回 16 B `l7IhcsNp9nLo8IHe`，首段分片 1,176,896 B / `video/mp2t`。
 
 ## 边界
 
-不部署任何服务器，无运行时代理，无反向代理。壳自己把包下载到本地，`/check` `/config` `/spider/...` 全在手机本地 127.0.0.1 上跑。
+不部署任何服务器，无反向代理。壳把包下载到本地，`/check` `/config` `/spider/...` `/mp.m3u8` 全在手机本地 `127.0.0.1` 上跑。反代只绑回环、只允许 http/https，不是对外的开放代理。
