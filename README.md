@@ -1,61 +1,137 @@
-# Ds牛牛 V4 · 静态分发
+# Ds牛牛 V4 · 猫源体系
 
-本仓库只做一件事：公开托管两个静态文件，供壳（Koreplay / 视界）按 `index.js.md5` 契约取包。
+> 一句话：**一个 `dsniuniu.js.md5` 链接，填进软件就能用；换 WiFi、换热点、异地都照样播。**
 
-- `index.js` —— 源码包本体（零依赖，包内不依赖任何自建后端）
-- `index.js.md5` —— 32 字节指纹，壳读它判断是否重下
+- 项目路径：`E:\DsPRO\dsniuniu-v4`
+- 品牌：`Ds牛牛`
+- 版本：`4.0.0`
+- 当前阶段：**三层骨架定稿（待签核），代码未开始**（内核骨架 3,912 B 已真机跑通全链）
+- 工程法：**以根目录 `PRINCIPLES.md` / `GOALS.md` / `FRAMEWORK-V4.md` 为准**，`docs/13` 只作历史；冲突裁决见 `docs/21-骨架四件套审核.md`
 
-## 接口链接（填进壳的「接口链接」框）
+## 这个项目要解决什么
 
-首选，国内直连，手机实测可用（**注意末尾的 `?v=sj2`，见下方「换版本」**）：
+V1/V2/V3 已经把「源能跑」这件事做成过，但有三个东西一直没解决：
 
-```
-https://gh-proxy.com/https://raw.githubusercontent.com/fandouniuniune-prog/dsniuniu-v4/main/index.js.md5?v=sj2
-```
+1. **分发太重**：每站一个 `pc.js`，几十个链接要维护
+2. **换机器就挂**：源靠本机 `node_modules` 路径重写，异地必然加载失败
+3. **换网就死**：部分源把出口 IP 当鉴权，换个网络播放地址就失效
 
-备用镜像（同内容，任一条通就够用）：
+V4 就是把这三点从架构上根除，而不是再打一次补丁。
 
-```
-https://hk.gh-proxy.com/https://raw.githubusercontent.com/fandouniuniune-prog/dsniuniu-v4/main/index.js.md5?v=sj2
-https://ghproxy.net/https://raw.githubusercontent.com/fandouniuniune-prog/dsniuniu-v4/main/index.js.md5?v=sj2
-```
-
-### 换版本时为什么要改 `?v=`
-
-镜像（`gh-proxy.com` 等）有自己的一层 CDN，缓存 key 含 query。**不带 `?v=`** 的地址会被缓存住 —— 实测推新版 2 分钟后，无 query 的 md5 仍返回旧值，而 `?v=sj2` / `?v=v4r1` / `?v=20270101` 任意值都立刻返回新值。
-
-所以：**每次换包，把 `?v=` 的值改一下**（`sj2` → `sj3` → …），壳那边重新填一次链接即可，不用等镜像缓存过期。
-
-好在 `index.js` 本体没有这个问题：实测镜像上的 `index.js` 已经同步为 600,801 B、重算 md5 正确，无 query 也不受影响。
-
-原链（PC 可达；部分移动网络会被中间人阻断，报 `ssl3_read_bytes: tlsv1 alert internal error / SSL alert number 80`，别用这条）：
+## 目录
 
 ```
-https://raw.githubusercontent.com/fandouniuniune-prog/dsniuniu-v4/main/index.js.md5
+dsniuniu-v4/
+├── docs/
+│   ├── 01-功能清单.md      ← 能实现的功能（按使用者视角，33 项）
+│   ├── 02-框架设计.md      ← 分层、模块、数据流（8 层）
+│   ├── 03-源规范.md        ← 写一个源必须遵守的契约
+│   ├── 04-踩雷清单.md      ← 7 类 50 条实证雷
+│   ├── 05-功能落位矩阵.md  ← 33 项功能钉到具体模块 + 验收钩子
+│   ├── 06-V1V2V3-全量台账.md ← V1/V2/V3 全部雷与功能（207 条雷 + 123 项功能）
+│   ├── 07-巡检实证-2026-12-31.md ← 真机与真密钥实测取证
+│   ├── 08-密钥配位表.md    ← 9 组密钥的变量/来源/验证程度（不含明文）
+│   ├── 09-能力缺口对照-他人有我们缺.md ← 41 条能力缺口（G01–G41）
+│   ├── 10-已有能力承接落差-123对33.md ← 123 项已验证能力 vs 33 个槽位（98 项无槽位）
+│   ├── 11-123项三档分派.md ← 123 项定档：A 承接 79 / B 降级 33 / C 不做 11
+│   ├── 12-207条雷承接表.md ← 207 条雷逐条指承接模块：✅5 / ⚠️114 / ❌88
+│   ├── 13-零服务器架构-重建版.md ← 硬约束「不部署服务器 + 异地可用」，9 层重建
+│   ├── 14-宿主取证-四壳双族双运行时.md ← 视界/Dsplayer/koreplay/kore：2 壳族 × 2 运行时 = 4 种契约形态
+│   ├── 15-猫源vs-py源-切换评估.md ← 是否改用 py 源：不建议整体切换，主干不变、py 作族 C 补充
+│   ├── 16-node源运行机制与开发搭建.md ← node 源=本地 HTTP 服务（Worker+127.0.0.1）；整包实测 1.9 MB
+│   ├── 17-koreplay真机取证.md ← 真机实测：node 插件 36MB/libnode v24；我们线上整包 303KB/9源；py 插件存在
+│   ├── 18-Koreplay官方文档-硬约束.md ← 官方 README 提炼：四件套必须同目录、入口支持 ?v=、插件只认签发、改名禁令
+│   └── 19-Koreplay界面层-Node源如何体现.md ← 真机界面全链路：一条 .js.md5 链接=一条接口；专属「Node.js 缓存」(7档TTL)；1接口→N张站源卡
+│   └── 20-真机闭环-契约实测与根因.md ← 实证：?v= 只作用于 md5；缓存目录=md5(整条URL)；包必须 exports.start() + CJS；最小内核包已跑通全链
+│   └── 21-骨架四件套审核.md ← 对四份骨架的逐条复核：2 处硬错、3 处脏数字、1 个未验证前提
+│   └── 22-端侧持久化实测.md ← 真机实测：__dirname 与 tmp 均可写、跨强杀保留；包自检 md5 可行
+│   └── 23-批1施工记录.md ← 批 1 完工：257,357 B 实包 / md5 ec325f53 / 真机三源出片 + 播放出画 / G1 读数
+│   ├── 24-批2入场-断网降级演练.md ← 真机断网三源 stale 顶上（22–278 ms）、detail 不缓存、断网冷启动 3.3 s、抓到"空结果覆盖好快照"真 bug；附 play 入参跨壳归一（flag→id）
+│   ├── 25-单源隔离真机演练.md ← 演练包（4 源，1 个必挂）真机读数：坏源 8–15 ms 快速失败并点名、3 真源同批满分、第 4 次 E_BREAKER、/check 仍 run:true
+│   ├── 26-第二壳视界G1实测与批2规划.md ← 视界 1.0.53 零改动全链通（79 部内容 + 真出画）；三家壳同代码基；root 取证能力；后续五批排期
+│   ├── 27-熔断长观测与L5出口首条.md ← 定时任务最短 1h（改常驻 600s + 小时看护）；分片 2322 条全相对但真机已出画；CDN 不吃 Referer；海报是 octet-stream 不是 403；auth_key 与请求同秒 → play 禁落盘
+│   ├── 28-L5出口第二条与play验链上机.md ← 三源两media一master全相对；jbd 清单不认 Range；play 地址绑 IP（whip）；fengye 清单间歇 404 → 新增 egress 验链；home 超时 20s→8s
+│   ├── 29-L5第三条起播耗时分解.md ← logcat 毫秒时间戳切 6 段：我们 0.88s/33%，壳 1.78s/67%；curl 的 1.1s 是假数；screencap 单次 3s 不能卡时间；三源清单无 EXT-X-KEY
+│   ├── 30-批3扩源第一批七源.md ← 3→7 源；真 bug：HEAD 403 假死，改 GET 复核
+│   ├── 31-批3第二批十二源.md ← 7→12 源；单例导出形态修好（一源炸=整包死）；12/12 三关全过
+│   ├── 32-批3第三批二十一源.md ← 12→21 源；真 bug：验链没带源声明的 header，B 站族误杀
+│   ├── 33-看护落地与L4出口净化.md ← 看护落成本地 .ps1 + Windows 计划任务（不再依赖平台落地机器）；L4 出口字段净化 + 源侧 str() 修根因（年份 [object Object] → 2026）；残缺快照跌幅闸 0.7；视界 21 源验证
+│   └── 34-L6判定与接口清理复核.md ← L6 判定「不实现」（hnzy/yqs 是 AES-128 但密钥公开可直取，真机出画复证）；禁改清单进 FRAMEWORK §五·补；清测试接口实况复核（9 条早已不在）；工具口径三处修正（flag 不截断、失败带 id 重试、采样深度 3）
+│   └── 35-PC端契约回归.md ← 新增 tools/contract-check.mjs：25 项断言无需手机（md5/?v=/no-store、/check /config /health 形状、21 源三关、play 不落盘、出口字段、并发）；真机范围收窄到只剩「真出画」
+├── PRINCIPLES.md           ← 宪法层 P1–P9（v2，已签核 2027-01-01）
+├── GOALS.md                ← 目标层 G1–G5 + 6 子系统（v2，已签核）
+├── FRAMEWORK-V4.md         ← 结构层 L0–L9 + 3 容器（v2）
+├── ZERO-SERVER-AUDIT.md    ← 零服务器合规矩阵 + 异地四关（v2）
+├── gates/                  ← 门禁容器（空，仅 README；A 档 31 项落点）
+├── host/                   ← 宿主适配与控制面承接（空，仅 README；9 项）
+├── store/                  ← L9 口径说明容器（空，仅 README；实现落在 src/store/）
+├── src/                    ← 11 个模块目录，与 FRAMEWORK-V4 §三 一致（批 1 已落地 6 个）
+│   ├── boot/        ✅L1   本机画像：__dirname / tmp / 可写性 / catServerFactory 在不在
+│   ├── dispatch/    ⬜L0   命名/装配/台账/伪装（批 3 才需要）
+│   ├── loader/      ✅L2   budget（单关超时）+ lastgood（双写回退）+ isolate（熔断/单源隔离）
+│   ├── contract/    ✅L3   router（/check /config /spider）+ codes
+│   ├── sources/     ✅L4   adapter（假 fastify 垫片）+ registry.generated.js（构建期生成）
+│   ├── proxy/       ⬜L5   出口：entry/hls/fallback/retry/tls/policy/img/egress（批 2）
+│   ├── crypto/      ⬜L6   加密：primitives/signer/derive/cenc（批 2）
+│   ├── common/      ⬜L7   公共：homeCache/aggregate/health/session/diagnose（批 4）
+│   ├── control/     ⬜L8   控制：静态 config + kill switch（批 5）
+│   ├── store/       ✅L9   dual（两档双写 / 原子替换 / 主档坏退备份）
+│   └── secrets/     ⬜P3   密钥单一入口（批 1 走构建期 sealed 注入，源码侧不落明文）
+├── build/build-v4.mjs      出包：源表 → 密封注入 → esbuild CJS → index.js + md5 → 反查
+├── dist/v4/                发布暂存：**就叫** index.js + index.js.md5（+ build.json 台账）
+├── tools/                  运维辅助（serve-static.mjs 局域网静态源，no-store）
+├── tests/                  验收脚本（lastgood.test.mjs 6 项）
+└── scripts/                运维辅助
 ```
 
-## 当前包
+### 产物从哪来、为什么要改名（P3 唯一口径）
 
-- 22 源（21 源 + 红果短剧 `hg`）
-- `index.js` 600,801 B（约 587 KB）
-- md5 `7e0b701377d7d14f8ffdb8e9426d5ad7`
+| 位置 | 角色 |
+|---|---|
+| `E:\DsPRO\infra\catpaw\nodejs\dist\v4\` | 旧 V3 形态构建输出：`dsniuniu.js` 442,336 B（带 fastify，已不再用于 V4） |
+| 本工程 `dist/v4/` | V4 发布暂存：只放 `index.js` + `index.js.md5` |
 
-## 本地反代（L6.5，本版新增）
+壳只认 `index.js` 与 `index.js.md5`（`run-bundle.cjs:155–158`）。**不改名直接填进软件，连 md5 都拉不到**；改名后必须对文件重算 md5 再写 `.md5`。V4 的 `build/build-v4.mjs` 直接产出这两个名字，改名这一步不再是"SOP 上写着、脚本里没做"。
 
-播放器拉 HLS 只带一次 header：清单里的 `.ts` 分片、`#EXT-X-KEY` 的 `enc.key`，都是它自己发起的请求，Referer 一丢就 403 —— 这就是「清单能打开、播两秒黑屏」的成因。
+## 已经验证过的
 
-内核因此在壳给的端口上开了一条本地反代：
+设计阶段用 3 个源（文采/金牌/枫叶）做过打包验证，确认「单文件自包含」这条路是通的：
 
-```
-GET /mp.m3u8?u=<真实地址>&r=<referer>
-```
+| 项 | 结果 |
+|---|---|
+| **批 1 实包（不引 fastify）** | `dist/v4/index.js` **257,357 B**，md5 `ec325f53ef1bc1defa547a6c0ecfb5ad` |
+| 真机实测 | koreplay 2.0.0 / Node v24.22.1 / arm64：三源首页出图、详情可开、**播放真出画**（`docs/23`） |
+| 旧对照（带 fastify 的 V3 形态） | 442,336 B / `24e3e1c3914f9fa394480edcdf3638a5` —— 省掉 fastify + json-db 后体积 −42% |
+| md5 与 `.md5` | 逐字节一致；文件改了 md5 必变（真机已验证 md5 一变立即重下） |
+| 顶层 `import` | 0（ESM 版 441,538 B / `494e50…` 已作废：壳按 CJS 加载，会报 `Cannot use import statement outside a module`） |
+| 密钥 | sealed-v2，10 项入包，产物明文泄漏检出 0 |
 
-清单由内核拉回来，只把里面的 URI 指向自己，再吐给播放器；分片流式转手，Referer 在进程内补齐。
+说明：**体积主要来自 axios/cheerio 内联**。这个数直接决定后面「全量 50 源能不能压进 1.5 MB」的设计取舍。
 
-**它只改 URI 指向，不碰内容**：`#EXT-X-KEY` 的 `METHOD` / `IV` / 密钥字节一律原样，`#EXTINF` / `#EXT-X-TARGETDURATION` 也一行不动。所以它不破「禁改清单」那条约束。
+## 下一步
 
-真实验证过：红牛资源那条 AES-128 清单（70,743 字符、473 段），经反代后 key 取回 16 B `l7IhcsNp9nLo8IHe`，首段分片 1,176,896 B / `video/mp2t`。
+**前置四件已全部结清**：① 签核（**已签，2027-01-01**）；② 互斥与过期"待测"清理（已做）；③ 三个空容器（已建）；④ 端侧持久化探针（已跑，`docs/22`）。
 
-## 边界
+**批 1 已完工**（`docs/23`）：内核闭环 + 三真源 + last-good 双写 + 真机 G1 读数。`src/` 不再是空目录。
 
-不部署任何服务器，无反向代理。壳把包下载到本地，`/check` `/config` `/spider/...` `/mp.m3u8` 全在手机本地 `127.0.0.1` 上跑。反代只绑回环、只允许 http/https，不是对外的开放代理。
+**批 3 已扩到 22 源**（`docs/32` + `docs/36`）：21 源三关全绿 → 加红果短剧 `hg`。`home`/`category` 超时 8 s → 12 s（8 s 被上游限流抖动打穿四次）。
+
+**L6.5 本地反代已落地**（`docs/38`）：`GET /mp.m3u8?u=<真实地址>&r=<referer>`，修「m3u8 清单能开、播两秒黑屏」——分片与 `#EXT-X-KEY` 的 key 是播放器自己发的请求，Referer 一丢就 403。只把清单里的 URI 指向自己，`METHOD`/`IV`/密钥字节/`#EXTINF` 一行不动。
+
+当前包：`dist/v4/index.js` **601,166 B**，md5 **`c2f21f264d3301727cbd09f5fbe65d15`**；PC 端契约回归 **PASS 25 / FAIL 0**，home 22/22、**detail 22/22**、play 22/22（`docs/35`）；反代自测 29 项全绿（`tests/relay.test.mjs`），detail 入参归一 13 项全绿（`tests/detail-normalize.test.mjs`）。本版修掉一处真 bug：**红果 hg 的 detail 只认 `id` 不认标准 `{ids}`**，标准壳上红果详情页原是空的（`docs/39` §六）。包已推公开仓 `fandouniuniune-prog/dsniuniu-v4`（`main`）。
+
+**异地接口链接（本版起带 `?v=sj3`）**：`https://gh-proxy.com/https://raw.githubusercontent.com/fandouniuniune-prog/dsniuniu-v4/main/index.js.md5?v=sj3`。镜像有自己一层 CDN 且缓存 key 含 query —— 不带 `?v=` 时推新版 2 分钟后仍返回旧 md5，带任意 `?v=` 值立刻拿到新值。**每次换包要把 `?v=` 改一下**；壳里已填 `sj2` 的话改成 `sj3`。真机最后一步（红果详情页 + 反代出画）等手机 USB 回来补。
+
+接下来按批次走：**批 5 L8 控制面存储**。（L7 诊断并入看护已做，见 `docs/33`；扩源剩 34 站建议冻结；L6 加密层已判「不实现」，见 `docs/34`。）
+
+**P0 十二项**（F01 F02 F03 F07 F08 F09 F14 F15 F16 F27 F29 F30）分布在五个层：
+- 出口层不过 → **换网播不了**，V4 不能算成
+- 加密层不过 → **数据解不开**，等于没有这个源
+- 头部策略不过 → **一个源都出不来数据**
+
+这三条是这一轮补出来的，之前只盯着「装不进来」和「换网断」，漏了「解不开」和「被识别成机器人」。
+
+
+
+
+
