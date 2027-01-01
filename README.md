@@ -7,18 +7,26 @@
 
 ## 接口链接（填进壳的「接口链接」框）
 
-首选，国内直连，手机实测可用：
+首选，国内直连，手机实测可用（**注意末尾的 `?v=sj2`，见下方「换版本」**）：
 
 ```
-https://gh-proxy.com/https://raw.githubusercontent.com/fandouniuniune-prog/dsniuniu-v4/main/index.js.md5
+https://gh-proxy.com/https://raw.githubusercontent.com/fandouniuniune-prog/dsniuniu-v4/main/index.js.md5?v=sj2
 ```
 
 备用镜像（同内容，任一条通就够用）：
 
 ```
-https://hk.gh-proxy.com/https://raw.githubusercontent.com/fandouniuniune-prog/dsniuniu-v4/main/index.js.md5
-https://ghproxy.net/https://raw.githubusercontent.com/fandouniuniune-prog/dsniuniu-v4/main/index.js.md5
+https://hk.gh-proxy.com/https://raw.githubusercontent.com/fandouniuniune-prog/dsniuniu-v4/main/index.js.md5?v=sj2
+https://ghproxy.net/https://raw.githubusercontent.com/fandouniuniune-prog/dsniuniu-v4/main/index.js.md5?v=sj2
 ```
+
+### 换版本时为什么要改 `?v=`
+
+镜像（`gh-proxy.com` 等）有自己的一层 CDN，缓存 key 含 query。**不带 `?v=`** 的地址会被缓存住 —— 实测推新版 2 分钟后，无 query 的 md5 仍返回旧值，而 `?v=sj2` / `?v=v4r1` / `?v=20270101` 任意值都立刻返回新值。
+
+所以：**每次换包，把 `?v=` 的值改一下**（`sj2` → `sj3` → …），壳那边重新填一次链接即可，不用等镜像缓存过期。
+
+好在 `index.js` 本体没有这个问题：实测镜像上的 `index.js` 已经同步为 600,801 B、重算 md5 正确，无 query 也不受影响。
 
 原链（PC 可达；部分移动网络会被中间人阻断，报 `ssl3_read_bytes: tlsv1 alert internal error / SSL alert number 80`，别用这条）：
 
